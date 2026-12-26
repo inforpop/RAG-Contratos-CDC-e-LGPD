@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAG Contratos: CDC e LGPD</title>
+<meta name="description" content="Consulte cláusulas ou anexe um contrato em PDF e veja indícios de desacordo com o CDC, a LGPD e a Lei do Inquilinato.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>⚖️</text></svg>">
+<link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
+</head>
+<body>
+<header class="topo">
+  <div class="topo-in">
+    <div class="marca">
+      <h1><span aria-hidden="true">⚖️</span> RAG Contratos: CDC e LGPD</h1>
+      <nav class="contatos" aria-label="Meus contatos">
+        <strong>📞 <span>Meus Contatos</span></strong>
+        <a href="https://www.inforpop.com" target="_blank" rel="noopener" aria-label="Site www.inforpop.com">🌐 <span>www.inforpop.com</span></a>
+        <a href="https://wa.me/5521999618643" target="_blank" rel="noopener" aria-label="WhatsApp 55 21 99961-8643">📱 <span>55 21 99961-8643</span></a>
+        <a href="mailto:inforpop@hotmail.com" aria-label="E-mail inforpop@hotmail.com">✉️ <span>inforpop@hotmail.com</span></a>
+        <a href="https://www.linkedin.com/in/pedro-paulo-ribeiro-pcd-1451498/" target="_blank" rel="noopener" aria-label="LinkedIn Pedro Paulo Ribeiro">🔗 <span>Pedro Paulo Ribeiro</span></a>
+      </nav>
+      <div class="abas" role="tablist" aria-label="Tipo de computação">
+        <button role="tab" id="aba-classica" aria-controls="painel" aria-selected="true" data-modo="classica">💻 Computação Clássica</button>
+        <button role="tab" id="aba-quantica" aria-controls="painel" aria-selected="false" tabindex="-1" data-modo="quantica">⚛️ Computação Quântica</button>
+      </div>
+    </div>
+    <button class="pix" id="abrir-pix" aria-haspopup="dialog" aria-label="Contribuição Voluntária: ampliar QR Code Pix de R$ 100,00">
+      <span class="pix-t">💚 Contribuição Voluntária</span>
+      <span class="qr">{{ pix.svg|safe }}</span>
+      <span class="pix-v">Pix R$ {{ '%.2f'|format(pix.valor)|replace('.', ',') }}</span>
+    </button>
+  </div>
+</header>
+
+<dialog id="janela-pix" aria-labelledby="pix-titulo">
+  <h2 id="pix-titulo">💚 Contribuição Voluntária</h2>
+  <div class="qr grande">{{ pix.svg|safe }}</div>
+  <p><strong>R$ {{ '%.2f'|format(pix.valor)|replace('.', ',') }}</strong><br>Chave Pix: {{ pix.chave }}</p>
+  <label for="codigo-pix">Pix Copia e Cola</label>
+  <textarea id="codigo-pix" readonly rows="4">{{ pix.codigo }}</textarea>
+  <div class="linha"><button class="bt" id="copiar-pix">📋 Copiar código</button><button class="bt claro" id="fechar-pix">Fechar</button></div>
+</dialog>
+
+<main id="painel" role="tabpanel" aria-labelledby="aba-classica" data-modo="classica">
+  <section class="abertura">
+    <div>
+      <h2>📄 Seu contrato está de acordo com a lei?</h2>
+      <p>Pergunte, cole uma cláusula ou anexe o PDF. O sistema aponta os trechos com indício de desacordo e mostra o artigo.</p>
+      <p class="modo-txt so-classica">Nesta aba, os artigos são recuperados por TF-IDF e similaridade do cosseno.</p>
+      <p class="modo-txt so-quantica">Nesta aba, os artigos são comparados por teste SWAP e destacados pela busca de Grover. É uma simulação em computador comum, sem ganho de velocidade. As regras jurídicas são as mesmas nas duas abas.</p>
+    </div>
+    <img src="{{ url_for('static', filename='diploma.png') }}" width="576" height="212" alt="Qualidade, Agilidade e Simplicidade, ao lado do diploma de graduação em Ciência de Dados de Pedro Paulo Ribeiro, UNINASSAU">
+  </section>
+
+  <div class="campo tipo"><label for="tipo">🗂️ Tipo de contrato</label>
+    <select id="tipo"><option value="auto">Identificar automaticamente</option>
+      {% for k, t in tipos.items() %}<option value="{{ k }}">{{ t.icone }} {{ t.nome if k != 'outro' else 'Outro contrato' }}</option>{% endfor %}</select></div>
+
+  <div class="duas">
+    <form class="cartao" id="f-consulta">
+      <h2>🔎 Consultar</h2>
+      <label for="pergunta">Pergunta ou cláusula</label>
+      <textarea id="pergunta" rows="5" maxlength="4000" required placeholder="O locador pode exigir fiador e caução ao mesmo tempo?"></textarea>
+      <div class="sugestoes">
+        <button type="button">Caução de 5 aluguéis é permitido?</button>
+        <button type="button">Comprei pela internet e quero desistir</button>
+        <button type="button">A empresa pode vender meus dados pessoais para terceiros?</button>
+      </div>
+      <button class="bt" type="submit">🔎 Consultar</button>
+    </form>
+    <form class="cartao" id="f-analise">
+      <h2>📎 Analisar contrato</h2>
+      <label class="solta" id="solta" for="pdf"><span id="nome-pdf">Clique para escolher o PDF ou arraste até aqui</span><small>Até 10 MB</small></label>
+      <input type="file" id="pdf" accept="application/pdf,.pdf">
+      <label for="contrato">Ou cole o texto do contrato</label>
+      <textarea id="contrato" rows="4"></textarea>
+      <div class="sugestoes"><span>Exemplos fictícios:</span>
+        <button type="button" data-ex="aluguel">🏠 Aluguel</button><button type="button" data-ex="servico">🏋️ Academia</button><button type="button" data-ex="adequado">🎓 Curso</button></div>
+      <button class="bt" type="submit">⚖️ Analisar contrato</button>
+    </form>
+  </div>
+
+  <section id="saida" aria-live="polite" tabindex="-1"></section>
+
+  <section class="base">
+    <h2>📚 Leis consultadas</h2>
+    <ul>{% for s, l in leis.items() %}<li><a href="{{ l.url }}" target="_blank" rel="noopener">{{ l.icone }} {{ l.nome }}</a><span>{{ l.numero }}</span></li>{% endfor %}</ul>
+    <p>{% if integra %}Base com {{ n_artigos }} artigos e texto literal do Planalto baixado em {{ integra }}.{% else %}Base com resumos de {{ n_artigos }} artigos. Para a redação oficial, abra a lei no Planalto.{% endif %}</p>
+  </section>
+</main>
+<footer>
+  <p>⚠️ Triagem automática por regras e busca. Pode deixar passar problemas ou apontar algo que é válido no caso concreto. Não substitui advogado, Defensoria Pública ou Procon.</p>
+  <p>🔐 O contrato é lido só na memória e não é gravado no servidor.</p>
+</footer>
+<script>window.LEIS = {{ leis|tojson }};</script>
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body></html>
